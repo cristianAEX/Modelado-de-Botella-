@@ -11,7 +11,9 @@ pipeline de renderizado programado **desde cero**, sin OpenGL ni librerías de g
 ## Uso
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python main.py                       # ventana interactiva
 python main.py --guardar foto.png    # un cuadro a PNG, sin ventana ni pygame
 python main.py --obj assets/botella.obj --ancho 480 --alto 360 --zoom 2
@@ -55,15 +57,29 @@ El render es en Python puro, así que se mantiene a baja resolución (320x240 am
 
 ## Modelo 3D (Blender)
 
-`assets/botella.obj` es una botella de respaldo generada con `herramientas/generar_botella_obj.py`
-(sólido de revolución con el origen en la base). **Reemplázala por tu modelo de Blender:**
+El modelo exportado desde Blender está integrado en `assets/botella.obj`.
+El archivo editable está en `assets/botella.blend`.
 
-1. Perfil de la botella con el origen en la base `(0,0)` y la tapa como objeto aparte llamado `Tapa`.
-2. Modificador *Screw* sobre el eje vertical (o Spin) para generar la malla.
-3. `File > Export > Wavefront (.obj)` con *Triangulate Faces* y *Objects as OBJ Objects* activados.
-4. Que el eje vertical sea Y (opción *Forward: -Z, Up: Y*). Guarda el archivo como `assets/botella.obj`.
+- `Botella`: perfil de 25 puntos, origen en la base y modificador *Screw*
+  alrededor de Z, con ángulo de 360°, desplazamiento cero y 32 segmentos.
+  La unión de los vértices del eje y la inversión de normales están activadas.
+- `Tapa`: objeto independiente, modelado a partir de un cilindro con bordes biselados.
+- Exportación: eje vertical Y, *Forward: -Z, Up: Y*, modificadores aplicados
+  al exportar y caras trianguladas.
+- Malla exportada: 930 vértices y 1852 triángulos. La altura total es 4.02 unidades.
 
-El cargador lee `v`, `o`/`g` y `f` (triangula caras de más de 3 lados). Los objetos cuyo nombre contenga «tapa» salen en rojo; ajusta colores en `config.py`.
+Para editar el perfil, abre `assets/botella.blend` en Blender, selecciona
+`Botella` y entra al modo Edición con Tab. El modificador de revolución
+permanece editable. Al exportar los cambios, guarda el OBJ en
+`assets/botella.obj` para que el visor los cargue por defecto.
+
+El cargador lee `v`, `o`/`g` y `f` y calcula sus propias normales.
+Los nombres que contienen «tapa» reciben el color rojo configurado en `config.py`.
+
+`herramientas/generar_botella_obj.py` conserva el generador del modelo de
+prueba inicial; ejecutarlo sustituye el OBJ actual por esa geometría de respaldo.
+
+![Modelo de Blender en los cuatro modos del renderizador](docs/vista_previa_botella.png)
 
 ## Pruebas
 
