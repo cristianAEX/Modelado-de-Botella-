@@ -1,4 +1,4 @@
-# Render 3D de una botella (pipeline propio en Python)
+# Render 3D de una botella (python)
 
 Proyecto de graficación: una botella de agua con tapa, modelada en Blender (`.obj`) y dibujada por un
 pipeline de renderizado programado **desde cero**, sin OpenGL ni librerías de graficación.
