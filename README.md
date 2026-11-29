@@ -49,6 +49,28 @@ El render es en Python puro, así que se mantiene a baja resolución (320x240 am
 | Orquestación del cuadro | `renderizar.py` |
 | Parámetros (cámara, luz, colores) | `config.py` |
 
+## Funciones del programa (un archivo independiente por función)
+
+Cada función vive en su propio módulo dentro de `graficacion/`; las de la aplicación en `main.py`.
+
+| Función | Archivo | Recibe | Devuelve | Conexión |
+|---|---|---|---|---|
+| `sumar`, `restar`, `escalar`, `punto`, `cruz`, `longitud`, `normalizar` | `graficacion/vectores.py` | vectores | resultado | base de operaciones |
+| `identidad`, `multiplicar`, `mult_mat_vec`, `traslacion`, `escala`, `rotacion_x/y/z` | `graficacion/matrices.py` | matrices / vectores | matrices / vectores | transformaciones |
+| `matriz_modelo`, `a_mundo`, `normales_a_mundo` | `graficacion/coordenadas_mundo.py` | escala, ángulos, posición, vértices | matriz / vértices / normales | objeto → mundo |
+| `matriz_vista`, `a_camara` | `graficacion/coordenadas_camara.py` | cámara, objetivo, puntos | matriz / puntos | mundo → cámara |
+| `matriz_proyeccion`, `a_pantalla` | `graficacion/coordenadas_pantalla.py` | FOV, cerca, lejos, puntos | matriz / píxeles | cámara → pantalla |
+| `calcular_normales`, `cargar_obj` | `graficacion/cargar_obj.py` | vértices, caras / ruta | normales / diccionario | carga del modelo |
+| `luz_ambiental`, `luz_difusa`, `luz_especular` | `graficacion/luz_*.py` | parámetros de luz | intensidad | iluminación |
+| `color_con_luz`, `color_plano`, `colores_gouraud` | `graficacion/sombreado_*.py` | colores, normales, puntos | color / colores | sombreado |
+| `linea_bresenham` | `graficacion/linea_bresenham.py` | búfer, extremos, color | dibuja línea | rasterizado |
+| `rasterizar_triangulo` | `graficacion/rasterizar_triangulo.py` | búfer, triángulo, colores | dibuja + z-buffer | rasterizado |
+| `renderizar` | `graficacion/renderizar.py` | modelo, estado, búfer | dibuja cuadro | orquestación |
+| `estado_inicial`, `bucle_interactivo`, `main` | `main.py` | args / modelo / modo | estado / None | aplicación |
+
+Detalles por función (qué hace, qué recibe, qué devuelve y cómo se conecta con el resto) en
+[`docs/explicacion-codigo.md`](docs/explicacion-codigo.md).
+
 ## Modelos de iluminación
 
 - **Ambiental:** intensidad constante `ka`; se ve la silueta sin relieve.
