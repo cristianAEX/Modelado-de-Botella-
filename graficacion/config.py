@@ -1,5 +1,5 @@
 """Parámetros de escena, cámara e iluminación."""
-from .vectores import normalizar
+from .normalizar import normalizar
 
 # Pantalla
 COLOR_FONDO = (24, 26, 34)

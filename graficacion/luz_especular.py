@@ -1,5 +1,7 @@
 """Brillo especular (Blinn-Phong) usando el vector medio entre luz y vista."""
-from .vectores import punto, sumar, normalizar
+from .punto import punto
+from .sumar import sumar
+from .normalizar import normalizar
 
 
 def luz_especular(normal, dir_luz, dir_vista, ks, brillo):

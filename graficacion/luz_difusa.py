@@ -1,5 +1,5 @@
 """Luz difusa (Lambert): depende del ángulo entre la normal y la dirección a la luz."""
-from .vectores import punto
+from .punto import punto
 
 
 def luz_difusa(normal, dir_luz, kd):

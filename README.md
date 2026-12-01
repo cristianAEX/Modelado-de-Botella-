@@ -1,115 +1,109 @@
-# Render 3D de una botella (python)
+# Render 3D de una botella
 
-Proyecto de graficación: una botella de agua con tapa, modelada en Blender (`.obj`) y dibujada por un
-pipeline de renderizado programado **desde cero**, sin OpenGL ni librerías de graficación.
-`pygame` solo se usa para abrir la ventana y mostrar el búfer de píxeles ya calculado.
+Proyecto de graficación en Python: botella de agua con tapa modelada en Blender y exportada a OBJ. Las transformaciones, la iluminación, el rasterizado y la profundidad se calculan manualmente.
+
+`pygame` se usa para abrir la ventana, recibir eventos, ampliar la imagen terminada y mostrar el búfer RGB. El renderizador funciona sin `pygame` cuando se guarda una captura PNG. La aceptación de `pygame` como ventana debe confirmarse con el profesor.
 
 | Alambre | Ambiental | Plano | Gouraud |
 |---|---|---|---|
 | ![](docs/alambre.png) | ![](docs/ambiental.png) | ![](docs/plano.png) | ![](docs/gouraud.png) |
 
-## Uso
+## Ejecutar en Ubuntu
+
+Desde la carpeta clonada:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python main.py                       # ventana interactiva
-python main.py --guardar foto.png    # un cuadro a PNG, sin ventana ni pygame
+python -m unittest discover -s tests -v
+python main.py
+```
+
+Guardar una captura sin abrir ventana ni importar `pygame`:
+
+```bash
+python main.py --guardar foto.png --modo gouraud
+```
+
+Opciones de tamaño y modelo:
+
+```bash
 python main.py --obj assets/botella.obj --ancho 480 --alto 360 --zoom 2
 ```
 
+El tamaño predeterminado es 320 × 240 píxeles, ampliado al doble. Si el movimiento va lento, reduce `--ancho` y `--alto`.
+
+## Controles
+
 | Tecla | Acción |
 |---|---|
-| `1` `2` `3` `4` | alambre, ambiental, plano, Gouraud |
-| Flechas | rotar la botella |
-| `W A S D` / `Q E` | mover en pantalla / acercar y alejar |
-| `Espacio` | activar o pausar la rotación automática |
-| `R` / `Esc` | reiniciar / salir |
+| `1`, `2`, `3`, `4` | Alambre, ambiental, plano y Gouraud |
+| Flechas | Rotar la botella |
+| `W A S D` | Mover en pantalla |
+| `Q E` | Acercar y alejar |
+| `Espacio` | Pausar o activar el giro automático |
+| `R` | Reiniciar posición y giro; conserva el modo y activa el giro automático |
+| `Esc` | Salir |
 
-El render es en Python puro, así que se mantiene a baja resolución (320x240 ampliado x2). Si va lento, baja `--ancho` y `--alto`.
+## Una función por archivo
+
+Las **44 funciones de producción** se definen en archivos independientes. También se separaron las pruebas: cada archivo contiene como máximo una función, contando métodos, funciones anidadas y expresiones `lambda`.
+
+- `graficacion/`: operaciones matemáticas, transformaciones, luces, rasterización y búfer.
+- `aplicacion/`: `estado_inicial.py`, `bucle_interactivo.py` y `main.py`.
+- `herramientas/`: generador de respaldo y su función de revolución por separado.
+- `main.py`: punto de entrada; importa y ejecuta la función de la aplicación.
+
+Los módulos antiguos `vectores.py`, `matrices.py`, `coordenadas_*.py` y `sombreado_plano.py` conservan importaciones de compatibilidad. Las definiciones están en los archivos individuales y el pipeline los importa directamente.
+
+`Framebuffer` reúne los datos y enlaza cuatro operaciones importadas como métodos. Sus implementaciones están en `inicializar_framebuffer.py`, `limpiar_framebuffer.py`, `poner_pixel.py` y `guardar_png.py`; el bloque PNG se construye en `chunk_png.py`.
+
+La prueba `tests/test_estructura.py` comprueba esta organización automáticamente. El mapa completo de entradas, salidas y conexiones está en [docs/explicacion-codigo.md](docs/explicacion-codigo.md).
 
 ## Pipeline
 
-```
-.obj ──► coordenadas del OBJETO ──(matriz de modelo)──► MUNDO ──(look-at)──► CÁMARA
-     ──(perspectiva + división entre w + viewport)──► PANTALLA ──► rasterizado + iluminación
-```
-
-| Etapa | Archivo (`graficacion/`) |
+| Etapa | Funciones principales |
 |---|---|
-| Lectura del .obj y normales por vértice | `cargar_obj.py` |
-| Objeto → mundo (`T·Ry·Rx·S`) | `coordenadas_mundo.py`, `matrices.py` |
-| Mundo → cámara (look-at) | `coordenadas_camara.py` |
-| Cámara → pantalla | `coordenadas_pantalla.py` |
-| Líneas (Bresenham) | `linea_bresenham.py` |
-| Triángulos (baricéntricas + z-buffer) | `rasterizar_triangulo.py`, `framebuffer.py` |
-| Iluminación | `luz_ambiental.py`, `luz_difusa.py`, `luz_especular.py` |
-| Sombreado | `sombreado_plano.py`, `sombreado_gouraud.py` |
-| Orquestación del cuadro | `renderizar.py` |
-| Parámetros (cámara, luz, colores) | `config.py` |
+| Leer OBJ y calcular normales | `cargar_obj`, `calcular_normales` |
+| Objeto → mundo | `matriz_modelo`, `a_mundo`, `normales_a_mundo` |
+| Mundo → cámara | `matriz_vista`, `a_camara` |
+| Cámara → pantalla | `matriz_proyeccion`, `a_pantalla` |
+| Líneas | `linea_bresenham` |
+| Triángulos y profundidad | `rasterizar_triangulo`, `Framebuffer` |
+| Luz y sombreado | `luz_ambiental`, `luz_difusa`, `luz_especular`, `color_plano`, `colores_gouraud` |
+| Coordinar un cuadro | `renderizar` |
 
-## Funciones del programa (un archivo independiente por función)
+Ambiental usa una intensidad constante. Plano calcula un color por triángulo. Gouraud calcula colores en los vértices y los interpola con coordenadas baricéntricas. La luz difusa usa Lambert y el brillo usa Blinn-Phong.
 
-Cada función vive en su propio módulo dentro de `graficacion/`; las de la aplicación en `main.py`.
+## Modelo de Blender
 
-| Función | Archivo | Recibe | Devuelve | Conexión |
-|---|---|---|---|---|
-| `sumar`, `restar`, `escalar`, `punto`, `cruz`, `longitud`, `normalizar` | `graficacion/vectores.py` | vectores | resultado | base de operaciones |
-| `identidad`, `multiplicar`, `mult_mat_vec`, `traslacion`, `escala`, `rotacion_x/y/z` | `graficacion/matrices.py` | matrices / vectores | matrices / vectores | transformaciones |
-| `matriz_modelo`, `a_mundo`, `normales_a_mundo` | `graficacion/coordenadas_mundo.py` | escala, ángulos, posición, vértices | matriz / vértices / normales | objeto → mundo |
-| `matriz_vista`, `a_camara` | `graficacion/coordenadas_camara.py` | cámara, objetivo, puntos | matriz / puntos | mundo → cámara |
-| `matriz_proyeccion`, `a_pantalla` | `graficacion/coordenadas_pantalla.py` | FOV, cerca, lejos, puntos | matriz / píxeles | cámara → pantalla |
-| `calcular_normales`, `cargar_obj` | `graficacion/cargar_obj.py` | vértices, caras / ruta | normales / diccionario | carga del modelo |
-| `luz_ambiental`, `luz_difusa`, `luz_especular` | `graficacion/luz_*.py` | parámetros de luz | intensidad | iluminación |
-| `color_con_luz`, `color_plano`, `colores_gouraud` | `graficacion/sombreado_*.py` | colores, normales, puntos | color / colores | sombreado |
-| `linea_bresenham` | `graficacion/linea_bresenham.py` | búfer, extremos, color | dibuja línea | rasterizado |
-| `rasterizar_triangulo` | `graficacion/rasterizar_triangulo.py` | búfer, triángulo, colores | dibuja + z-buffer | rasterizado |
-| `renderizar` | `graficacion/renderizar.py` | modelo, estado, búfer | dibuja cuadro | orquestación |
-| `estado_inicial`, `bucle_interactivo`, `main` | `main.py` | args / modelo / modo | estado / None | aplicación |
+- Editable: `assets/botella.blend`.
+- Modelo que carga el visor: `assets/botella.obj`.
+- `Botella`: perfil de 25 puntos y modificador Screw alrededor de Z, 360°, desplazamiento cero y 32 segmentos. Unión de vértices del eje e inversión de normales activadas.
+- `Tapa`: cilindro independiente con bordes biselados.
+- Exportación: Forward `-Z`, Up `Y`, modificadores aplicados al exportar y caras trianguladas.
+- OBJ: **930 vértices, 1852 triángulos y altura de 4.02 unidades**.
 
-Detalles por función (qué hace, qué recibe, qué devuelve y cómo se conecta con el resto) en
-[`docs/explicacion-codigo.md`](docs/explicacion-codigo.md).
+Para editar, abre el `.blend`, selecciona `Botella` y pulsa Tab. Al exportar los cambios, guarda el OBJ en `assets/botella.obj`.
 
-## Modelos de iluminación
+El cargador lee `v`, `o`/`g` y `f`, triangula y calcula sus propias normales. Los grupos cuyo nombre contiene «tapa» usan el color rojo de `graficacion/config.py`.
 
-- **Ambiental:** intensidad constante `ka`; se ve la silueta sin relieve.
-- **Plano:** una sola iluminación por triángulo con la normal de la cara (ambiental + Lambert + brillo).
-- **Gouraud:** se ilumina en cada vértice con su normal suave y el color se interpola dentro del triángulo con coordenadas baricéntricas.
+El generador `herramientas/generar_botella_obj.py` es opcional: **ejecutarlo sobrescribe el OBJ de Blender con la geometría de respaldo**.
 
-## Modelo 3D (Blender)
+![Modelo de Blender en los cuatro modos](docs/vista_previa_botella.png)
 
-El modelo exportado desde Blender está integrado en `assets/botella.obj`.
-El archivo editable está en `assets/botella.blend`.
-
-- `Botella`: perfil de 25 puntos, origen en la base y modificador *Screw*
-  alrededor de Z, con ángulo de 360°, desplazamiento cero y 32 segmentos.
-  La unión de los vértices del eje y la inversión de normales están activadas.
-- `Tapa`: objeto independiente, modelado a partir de un cilindro con bordes biselados.
-- Exportación: eje vertical Y, *Forward: -Z, Up: Y*, modificadores aplicados
-  al exportar y caras trianguladas.
-- Malla exportada: 930 vértices y 1852 triángulos. La altura total es 4.02 unidades.
-
-Para editar el perfil, abre `assets/botella.blend` en Blender, selecciona
-`Botella` y entra al modo Edición con Tab. El modificador de revolución
-permanece editable. Al exportar los cambios, guarda el OBJ en
-`assets/botella.obj` para que el visor los cargue por defecto.
-
-El cargador lee `v`, `o`/`g` y `f` y calcula sus propias normales.
-Los nombres que contienen «tapa» reciben el color rojo configurado en `config.py`.
-
-`herramientas/generar_botella_obj.py` conserva el generador del modelo de
-prueba inicial; ejecutarlo sustituye el OBJ actual por esa geometría de respaldo.
-
-![Modelo de Blender en los cuatro modos del renderizador](docs/vista_previa_botella.png)
-
-## Pruebas
+## Comprobación y revisión oral
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+La suite verifica matrices, carga del OBJ, dibujo de los cuatro modos, estructura de archivos, operaciones del búfer, validez del PNG y ejecución desde otra carpeta. El bucle interactivo debe probarse también en la computadora donde se presentará.
+
+Para la demostración: cambia entre `1`–`4`, pausa con Espacio, rota con las flechas, mueve con WASD/QE y reinicia con R. La guía contiene preguntas para preparar la explicación del código.
+
 ## Autores
 
-Nombres del equipo: Aguilar Chavez Cristian Michael
-García Riba Emilio
+- Aguilar Chavez Cristian Michael
+- García Riba Emilio

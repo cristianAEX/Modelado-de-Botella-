@@ -1,21 +1,6 @@
-"""Coordenadas del MUNDO: objeto -> mundo mediante la matriz de modelo."""
-from .matrices import multiplicar, traslacion, escala, rotacion_x, rotacion_y, mult_mat_vec
-from .vectores import normalizar
+"""Importaciones de compatibilidad; las funciones se definen en módulos individuales."""
+from .matriz_modelo import matriz_modelo
+from .a_mundo import a_mundo
+from .normales_a_mundo import normales_a_mundo
 
-
-def matriz_modelo(esc, ang_x, ang_y, pos):
-    """M = T * Ry * Rx * S  (primero escala, luego rota, al final traslada)."""
-    S = escala(esc, esc, esc)
-    R = multiplicar(rotacion_y(ang_y), rotacion_x(ang_x))
-    T = traslacion(*pos)
-    return multiplicar(T, multiplicar(R, S))
-
-
-def a_mundo(vertices, M):
-    """Aplica M a cada vértice (x, y, z, 1)."""
-    return [mult_mat_vec(M, (x, y, z, 1.0))[:3] for x, y, z in vertices]
-
-
-def normales_a_mundo(normales, M):
-    """Las normales son direcciones (w = 0): solo les afecta la rotación."""
-    return [normalizar(mult_mat_vec(M, (x, y, z, 0.0))[:3]) for x, y, z in normales]
+__all__ = ['matriz_modelo', 'a_mundo', 'normales_a_mundo']

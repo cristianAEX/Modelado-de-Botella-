@@ -1,14 +1,21 @@
 """Pipeline completo: objeto -> mundo -> cámara -> pantalla -> rasterizado + iluminación."""
 from . import config as cfg
-from .coordenadas_mundo import matriz_modelo, a_mundo, normales_a_mundo
-from .coordenadas_camara import matriz_vista, a_camara
-from .coordenadas_pantalla import matriz_proyeccion, a_pantalla
+from .matriz_modelo import matriz_modelo
+from .a_mundo import a_mundo
+from .normales_a_mundo import normales_a_mundo
+from .matriz_vista import matriz_vista
+from .a_camara import a_camara
+from .matriz_proyeccion import matriz_proyeccion
+from .a_pantalla import a_pantalla
 from .linea_bresenham import linea_bresenham
 from .rasterizar_triangulo import rasterizar_triangulo
 from .luz_ambiental import luz_ambiental
-from .sombreado_plano import color_plano
+from .color_plano import color_plano
 from .sombreado_gouraud import colores_gouraud
-from .vectores import restar, cruz, normalizar, punto
+from .restar import restar
+from .cruz import cruz
+from .normalizar import normalizar
+from .punto import punto
 
 
 def renderizar(modelo, estado, fb):

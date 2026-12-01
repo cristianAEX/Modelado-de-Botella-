@@ -1,15 +1,5 @@
-"""Coordenadas del OBJETO: lectura de un archivo .obj (exportado desde Blender)."""
-from .vectores import restar, cruz, sumar, normalizar
-
-
-def calcular_normales(vertices, caras):
-    """Normal suave por vértice: promedio de las normales de las caras que lo comparten."""
-    acum = [(0.0, 0.0, 0.0)] * len(vertices)
-    for i0, i1, i2 in caras:
-        n = cruz(restar(vertices[i1], vertices[i0]), restar(vertices[i2], vertices[i0]))
-        for i in (i0, i1, i2):
-            acum[i] = sumar(acum[i], n)
-    return [normalizar(n) for n in acum]
+"""Lee v / o / g / f de un .obj. Triangula las caras de más de 3 lados."""
+from .calcular_normales import calcular_normales
 
 
 def cargar_obj(ruta):
