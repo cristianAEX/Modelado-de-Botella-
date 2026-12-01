@@ -18,7 +18,10 @@ KA, KD, KS, BRILLO = 0.30, 0.75, 0.40, 32
 COLORES = {"tapa": (220, 60, 60)}
 COLOR_DEFECTO = (90, 170, 235)
 
-MODOS = ("alambre", "ambiental", "plano", "gouraud")
+MODOS = ("alambre", "ambiental", "plano", "gouraud", "phong", "blinn-phong")
+ANIMACION_FPS = 24
+ANIMACION_CUADROS = 120
+ANIMACION_DURACION = ANIMACION_CUADROS / ANIMACION_FPS
 
 
 def color_de_grupo(nombre):

@@ -1,69 +1,98 @@
-"""Eventos, teclado y presentación del búfer con pygame."""
+"""Eventos de teclado, mouse y dedos; animación de 120 cuadros y presentación."""
 import sys
 from graficacion import config as cfg
 from graficacion.framebuffer import Framebuffer
 from graficacion.renderizar import renderizar
 from .estado_inicial import estado_inicial
+from .abrir_ventana import abrir_ventana
+from .disposicion_interfaz import disposicion_interfaz
+from .boton_en_posicion import boton_en_posicion
+from .aplicar_accion import aplicar_accion
+from .rotar_arrastre import rotar_arrastre
+from .actualizar_teclado import actualizar_teclado
+from .actualizar_animacion import actualizar_animacion
+from .presentar_cuadro import presentar_cuadro
 
 
 def bucle_interactivo(modelo, args):
     try:
         import pygame
     except ImportError:
-        sys.exit("Falta pygame para la ventana: pip install -r requirements.txt\n"
-                 "(o usa --guardar archivo.png para renderizar sin ventana)")
-
+        sys.exit('Falta pygame: pip install -r requirements.txt (o usa --guardar foto.png)')
     pygame.init()
-    fb = Framebuffer(args.ancho, args.alto)
-    pantalla = pygame.display.set_mode((args.ancho * args.zoom, args.alto * args.zoom))
+    pantalla = abrir_ventana(pygame,args)
+    pygame.display.set_caption('Botella: renderizado por software')
+    fb = Framebuffer(args.ancho,args.alto)
     reloj = pygame.time.Clock()
-    fuente = pygame.font.SysFont("monospace", 16)
-    est = estado_inicial(args.modo)
-
+    estado = estado_inicial(args.modo)
+    estado['ejes'] = [e in getattr(args,'ejes','xyz') for e in 'xyz']
+    estado['iluminacion'] = not getattr(args,'sin_iluminacion',False)
+    arrastre = None
+    fuente = None
+    tamano_fuente = None
     ejecutando = True
-    while ejecutando:
-        for ev in pygame.event.get():
-            if ev.type == pygame.QUIT:
-                ejecutando = False
-            elif ev.type == pygame.KEYDOWN:
-                if ev.key == pygame.K_ESCAPE:
+    try:
+        while ejecutando:
+            dt = reloj.tick(cfg.ANIMACION_FPS)/1000.0
+            ancho,alto = pantalla.get_size()
+            disposicion = disposicion_interfaz(ancho,alto)
+            for ev in pygame.event.get():
+                if ev.type == pygame.QUIT or (ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE):
                     ejecutando = False
-                elif ev.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
-                    est["modo"] = cfg.MODOS[ev.key - pygame.K_1]
-                elif ev.key == pygame.K_SPACE:
-                    est["auto"] = not est["auto"]
-                elif ev.key == pygame.K_r:
-                    est = estado_inicial(est["modo"])
-
-        teclas = pygame.key.get_pressed()
-        if teclas[pygame.K_LEFT]:
-            est["ang_y"] -= 0.06
-        if teclas[pygame.K_RIGHT]:
-            est["ang_y"] += 0.06
-        if teclas[pygame.K_UP]:
-            est["ang_x"] -= 0.04
-        if teclas[pygame.K_DOWN]:
-            est["ang_x"] += 0.04
-        if teclas[pygame.K_a]:
-            est["pos"][0] -= 0.1
-        if teclas[pygame.K_d]:
-            est["pos"][0] += 0.1
-        if teclas[pygame.K_w]:
-            est["pos"][1] += 0.1
-        if teclas[pygame.K_s]:
-            est["pos"][1] -= 0.1
-        if teclas[pygame.K_q]:
-            est["pos"][2] += 0.1
-        if teclas[pygame.K_e]:
-            est["pos"][2] -= 0.1
-        if est["auto"]:
-            est["ang_y"] += 0.03
-
-        renderizar(modelo, est, fb)
-        img = pygame.image.frombuffer(bytes(fb.datos), (fb.ancho, fb.alto), "RGB")
-        pantalla.blit(pygame.transform.scale(img, pantalla.get_size()), (0, 0))
-        texto = f"{est['modo']}  {reloj.get_fps():.0f} fps"
-        pantalla.blit(fuente.render(texto, True, (255, 255, 255)), (8, 6))
-        pygame.display.flip()
-        reloj.tick(30)
-    pygame.quit()
+                    break
+                if ev.type == pygame.VIDEORESIZE:
+                    pantalla = abrir_ventana(pygame,args,ev.size)
+                    ancho,alto = pantalla.get_size()
+                    disposicion = disposicion_interfaz(ancho,alto)
+                elif ev.type == pygame.KEYDOWN:
+                    accion = None
+                    if pygame.K_1 <= ev.key <= pygame.K_6:
+                        accion = 'modo:'+cfg.MODOS[ev.key-pygame.K_1]
+                    elif ev.key == pygame.K_SPACE:
+                        accion = 'animar'
+                    elif ev.key == pygame.K_l:
+                        accion = 'luz'
+                    elif ev.key == pygame.K_r:
+                        accion = 'reiniciar'
+                    elif ev.key in (pygame.K_x,pygame.K_y,pygame.K_z):
+                        accion = 'eje:'+str((pygame.K_x,pygame.K_y,pygame.K_z).index(ev.key))
+                    if accion:
+                        estado = aplicar_accion(estado,accion)
+                elif ev.type in (pygame.MOUSEBUTTONDOWN,pygame.FINGERDOWN):
+                    tactil = ev.type == pygame.FINGERDOWN
+                    if not tactil and (getattr(ev,'touch',False) or ev.button != 1):
+                        continue
+                    x,y = (ev.x*ancho,ev.y*alto) if tactil else ev.pos
+                    accion = boton_en_posicion(disposicion,x,y)
+                    if accion:
+                        estado = aplicar_accion(estado,accion)
+                    elif y < disposicion['vista'][3]:
+                        arrastre = {'id':ev.finger_id if tactil else None,'pos':(x,y)}
+                elif ev.type in (pygame.MOUSEBUTTONUP,pygame.FINGERUP):
+                    if ev.type == pygame.FINGERUP:
+                        if arrastre and arrastre['id'] == ev.finger_id:
+                            arrastre = None
+                    elif not getattr(ev,'touch',False) and ev.button == 1:
+                        arrastre = None
+                elif arrastre and ev.type in (pygame.MOUSEMOTION,pygame.FINGERMOTION):
+                    tactil = ev.type == pygame.FINGERMOTION
+                    if tactil and arrastre['id'] != ev.finger_id:
+                        continue
+                    if not tactil and (getattr(ev,'touch',False) or arrastre['id'] is not None):
+                        continue
+                    x,y = (ev.x*ancho,ev.y*alto) if tactil else ev.pos
+                    px,py = arrastre['pos']
+                    estado = rotar_arrastre(estado,x-px,y-py)
+                    arrastre['pos'] = (x,y)
+            if not ejecutando:
+                break
+            estado = actualizar_teclado(pygame,pygame.key.get_pressed(),estado,dt)
+            estado = actualizar_animacion(estado,dt)
+            renderizar(modelo,estado,fb)
+            nuevo_tamano = max(12,min(24,ancho//disposicion['columnas']//9))
+            if nuevo_tamano != tamano_fuente:
+                fuente = pygame.font.SysFont('sans',nuevo_tamano)
+                tamano_fuente = nuevo_tamano
+            presentar_cuadro(pygame,pantalla,fb,estado,disposicion,fuente,reloj.get_fps())
+    finally:
+        pygame.quit()

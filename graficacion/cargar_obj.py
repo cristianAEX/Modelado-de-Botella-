@@ -1,5 +1,6 @@
 """Lee v / o / g / f de un .obj. Triangula las caras de más de 3 lados."""
 from .calcular_normales import calcular_normales
+from .centro_modelo import centro_modelo
 
 
 def cargar_obj(ruta):
@@ -31,7 +32,7 @@ def cargar_obj(ruta):
                 for k in range(1, len(idx) - 1):  # triangulación en abanico
                     caras.append((idx[0], idx[k], idx[k + 1]))
                     grupos.append(grupo)
-    return {"vertices": vertices,
+    return {"vertices": vertices, "centro": centro_modelo(vertices),
             "normales": calcular_normales(vertices, caras),
             "caras": caras,
             "grupos": grupos}
